@@ -125,8 +125,18 @@ with sync_playwright() as p:
             for d in(1,.6,.3,0):pg.evaluate('([u,b,t])=>cuadro(u,b,t)',[max(C[i]+.01,u-d*.5),.7,u])
             h.paste(Image.open(io.BytesIO(pg.screenshot(type='jpeg',quality=85))).resize((270,480)),(i%n*270,i//n*480))
         h.save('hoja.png');print('hoja.png lista',ER);sys.exit()
-    OUT=sys.argv[3];ff=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','image2pipe','-framerate',str(FPS),'-c:v','mjpeg','-i','-','-i','mix.wav','-af','loudnorm=I=-14:TP=-1.5:LRA=11','-ar','48000','-c:v','libx264','-preset','veryfast','-crf','24','-maxrate','9M','-bufsize','18M','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-shortest','-movflags','+faststart',OUT],stdin=subprocess.PIPE);t0=time.time()
-    for i in range(N):
-        pg.evaluate('([u,b,t])=>cuadro(u,b,t)',[i/FPS*VEL,float(amp[i]),i/FPS]);ff.stdin.write(pg.screenshot(type='jpeg',quality=93))
-        if i%90==0:print(i,N,round(time.time()-t0),'s',flush=True)
-    ff.stdin.close();ff.wait();print('listo',OUT,round(time.time()-t0),'s',ER)
+    # por tramos: si se corta, el mismo comando sigue desde el último tramo terminado
+    import hashlib,shutil
+    OUT=sys.argv[3];h=hashlib.md5((json.dumps(G,sort_keys=True)+open(AQ+'/resultado.js').read()).encode()).hexdigest()[:10];DIR='tramos-'+h;os.makedirs(DIR,exist_ok=True);t0=time.time();TR=120;partes=[]
+    for a in range(0,N,TR):
+        f=f'{DIR}/{a:05d}.mp4';partes.append(f)
+        if os.path.exists(f):continue
+        ff=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','image2pipe','-framerate',str(FPS),'-c:v','mjpeg','-i','-','-c:v','libx264','-preset','veryfast','-crf','24','-maxrate','9M','-bufsize','18M','-pix_fmt','yuv420p','-f','mp4',f+'.tmp'],stdin=subprocess.PIPE)
+        for i in range(a,min(N,a+TR)):
+            pg.evaluate('([u,b,t])=>cuadro(u,b,t)',[i/FPS*VEL,float(amp[i]),i/FPS]);ff.stdin.write(pg.screenshot(type='jpeg',quality=93))
+        ff.stdin.close()
+        if ff.wait():sys.exit('falló ffmpeg')
+        os.rename(f+'.tmp',f);print(min(N,a+TR),'de',N,round(time.time()-t0),'s',flush=True)
+    open(DIR+'/lista.txt','w').write(''.join(f"file '{os.path.basename(f)}'\n" for f in partes))
+    if subprocess.run(['ffmpeg','-y','-loglevel','error','-f','concat','-i',DIR+'/lista.txt','-i','mix.wav','-map','0:v','-map','1:a','-af','loudnorm=I=-14:TP=-1.5:LRA=11','-ar','48000','-c:v','copy','-c:a','aac','-b:a','192k','-shortest','-movflags','+faststart',OUT]).returncode:sys.exit('falló la unión')
+    shutil.rmtree(DIR);print('listo',OUT,round(time.time()-t0),'s',ER)
