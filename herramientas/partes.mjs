@@ -1,0 +1,13 @@
+// Divide cada manzana en 4 esquinas. La esquina e pertenece a la manzana Math.floor(e/4) y arranca en su mismo barrio.
+const area=p=>{let a=0;for(let i=0,n=p.length;i<n;i++){const q=p[(i+1)%n];a+=p[i][0]*q[1]-q[0]*p[i][1]}return a/2};
+const centroide=p=>{let a=0,x=0,y=0;for(let i=0,n=p.length;i<n;i++){const q=p[(i+1)%n],k=p[i][0]*q[1]-q[0]*p[i][1];a+=k;x+=(p[i][0]+q[0])*k;y+=(p[i][1]+q[1])*k}return Math.abs(a)<1e-6?p[0]:[x/(3*a),y/(3*a)]};
+const corta=(p,c,n)=>{const o=[],f=q=>(q[0]-c[0])*n[0]+(q[1]-c[1])*n[1];for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length],s=f(a),t=f(b);if(s>=0)o.push(a);if(s>=0!==t>=0){const k=s/(s-t);o.push([a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k])}}return o};
+const mitad=(p,n)=>{const f=p.map(q=>q[0]*n[0]+q[1]*n[1]);let a=Math.min(...f),b=Math.max(...f);const T=Math.abs(area(p))/2;for(let i=0;i<30;i++){const k=(a+b)/2;Math.abs(area(corta(p,[n[0]*k,n[1]*k],n)))>T?a=k:b=k}const c=[n[0]*a,n[1]*a];return[corta(p,c,n),corta(p,c,[-n[0],-n[1]])]};
+export function dividir(M){if(M.partes)return M;const geo=[],cen=[],duenio=[],vec=[],mitades=[];
+ M.geo.forEach((l,m)=>{let x=0,y=0;const p=[];for(let i=0;i<l.length;i+=2){x+=l[i];y+=l[i+1];p.push([x,y])}if(area(p)<0)p.reverse();
+  let L=0,u=[1,0];p.forEach((a,i)=>{const b=p[(i+1)%p.length],d=Math.hypot(b[0]-a[0],b[1]-a[1]);if(d>L){L=d;u=[(b[0]-a[0])/d,(b[1]-a[1])/d]}});const v=[-u[1],u[0]],T=Math.abs(area(p));const c=centroide(p);let Q=[[1,1],[-1,1],[-1,-1],[1,-1]].map(([i,j])=>corta(corta(p,c,[u[0]*i,u[1]*i]),c,[v[0]*j,v[1]*j]));
+  if(Math.min(...Q.map(q=>q.length>2?Math.abs(area(q)):0))<T*.14){const[a,b]=mitad(p,u),A=mitad(a,v),B=mitad(b,v);Q=[A[0],B[0],B[1],A[1]]}// formas raras: 4 partes de igual superficie
+  mitades.push([c,u]);Q.forEach(q=>{const r=q.filter((a,i)=>{const b=q[(i+1)%q.length];return Math.hypot(a[0]-b[0],a[1]-b[1])>.5}),g=r.length>2?r:q;cen.push(centroide(g));let X=0,Y=0;geo.push(g.flatMap(([a,b])=>{a=Math.round(a*10)/10;b=Math.round(b*10)/10;const o=[a-X,b-Y];X=a;Y=b;return o}));duenio.push(M.duenio[m]);vec.push([])})});
+ const une=(a,b)=>{if(!vec[a].includes(b))vec[a].push(b);if(!vec[b].includes(a))vec[b].push(a)};
+ for(let m=0;m<M.geo.length;m++){for(let i=0;i<4;i++)une(m*4+i,m*4+(i+1)%4);for(const w of M.vec[m])if(w>m){const L=[];for(let i=0;i<4;i++)for(let j=0;j<4;j++){const a=m*4+i,b=w*4+j;L.push([Math.hypot(cen[a][0]-cen[b][0],cen[a][1]-cen[b][1]),a,b])}L.sort((a,b)=>a[0]-b[0]);const t=L[0][0]*1.25;L.forEach(([d,a,b],i)=>{if(i<1||d<=t&&i<3)une(a,b)})}}
+ return{...M,partes:4,mgeo:M.geo,mparque:M.enparque,geo,cen,duenio,vec,mitades,enparque:M.enparque.flatMap(m=>[0,1,2,3].map(i=>m*4+i))}}
