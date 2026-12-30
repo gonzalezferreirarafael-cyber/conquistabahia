@@ -85,7 +85,7 @@ def preparar(ahora=None):
     if not dias:print('NADA: los votos de',hoy,'ya están leídos');return False
     M=json.loads(__import__('requests').get('https://conquistabahia.qd.je/mapa3d.json',timeout=60).content);N=armar([b['n'] for b in M['barrios']],M['alias']);E_.update(N=N,dias=dias,cuenta=c['cuenta'],barrios={b['n'] for b in M['barrios']},M=M,config=c)
     cierre=lambda d:dt.datetime(d.year,d.month,d.day,hh,mm,tzinfo=TZ).timestamp()
-    fin=cierre(hoy);desde=lambda d:dt.datetime(d.year,d.month,d.day,tzinfo=TZ).timestamp() if d==ini else cierre(d-dt.timedelta(days=1))
+    fin=cierre(hoy);desde=lambda d:dt.datetime(d.year,d.month,d.day,tzinfo=TZ).timestamp() if d==dt.date(2027,1,4) else cierre(d-dt.timedelta(days=1))
     V=videos(c['cuenta'],fin);G=0;err=[];todo=[];falta=0
     for v in V:
         if not v['n']:continue
@@ -124,9 +124,16 @@ def cerrar():
         while True:
             p=_q(f"select fecha::text,barrio,tipo,manzanas,pesos,orden from public.jugadas where fecha>='{c['mes']}-01' and fecha<='{d}' order by fecha,orden limit 1000 offset {len(J)}");J+=p
             if len(p)<1000:break
-        ev=_q(f"select fecha::text,titulo,regla,efecto,serio,final from public.eventos where fecha>='{c['mes']}-01' and fecha<='{d}'")
+        ev=_q(f"select fecha::text,titulo,texto,paso,regla,efecto,serio,final from public.eventos where fecha>='{c['mes']}-01' and fecha<='{d}'")
         json.dump(dict(dia=str(d),jugadas=J,eventos=ev),open('/tmp/cb/datos.json','w'));r=subprocess.run(['node','/tmp/cb/resumen.mjs'],capture_output=True,text=True)
         if r.returncode:raise RuntimeError(r.stderr[-400:])
         S=json.loads(r.stdout);S['comentarios']=_q(f"select count(*) leidos,count(*) filter(where estado='voto') votos,count(*) filter(where estado='repetido') repetidos,count(*) filter(where estado='sin_barrio') sin_barrio,count(*) filter(where estado='dudoso') dudosos from public.comentarios where fecha='{d}'")[0]
         S['mas_likes']=_q(f"select texto,likes from public.comentarios where fecha='{d}' order by likes desc,creado limit 8")
-        _q(f"update public.lecturas set resumen={_t(json.dumps(S,ensure_ascii=False))}::jsonb where fecha='{d}'");print(d,'votos',n);print(json.dumps(S,ensure_ascii=False))
+        _q(f"update public.lecturas set resumen={_t(json.dumps(S,ensure_ascii=False))}::jsonb where fecha='{d}'");print(d,'votos',n)
+        if d==E_['dias'][-1]:print('RESULTADO',json.dumps(S,ensure_ascii=False));print('MAÑANA (solo para no contradecirlo, es secreto)',json.dumps(_q(f"select efecto->>'tipo' efecto from public.eventos where fecha='{d+dt.timedelta(days=1)}'"),ensure_ascii=False))
+def textos(n=60):
+    """comentarios con contenido, para los días en que el video cuenta lo que escribió la gente (sin usuarios)"""
+    for r in _q(f"select texto,likes from public.comentarios where fecha='{E_['dias'][-1]}' and length(texto)>18 order by likes desc,length(texto) desc limit {n}"):print(f"{r['likes']}|{re.sub(chr(10),' ',r['texto'])[:220]}")
+def ultimo():
+    """vuelve a mostrar los datos de la última lectura"""
+    r=_q("select fecha::text,completa,resumen from public.lecturas order by fecha desc limit 1");print('RESULTADO',json.dumps(r[0] if r else None,ensure_ascii=False))
