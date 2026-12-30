@@ -56,3 +56,4 @@ main .osc{background:var(--crema);color:var(--noche)}main .osc:hover{background:
 main #reglas{padding-bottom:0}#colaborar{padding-bottom:clamp(70px,9vw,120px)}.caja{background:var(--sup);border-radius:var(--r);padding:clamp(26px,4.4vw,64px);display:grid;grid-template-columns:minmax(0,7fr) auto;gap:28px clamp(28px,5vw,80px);align-items:end}.caja h2{font-size:clamp(38px,5vw,72px)}.caja p{margin-top:18px;max-width:52ch;font-size:18px;color:var(--hielo)}.caja .bs{flex-direction:column}.caja .borde{min-height:54px}@media(max-width:900px){.caja{grid-template-columns:1fr}}
 .hoja:has(>#pasado[hidden])>#plata{border-top:0!important}
 #hoy,#posiciones{--suave:#E6ECF1}
+main #reglas:has(+#colaborar[hidden]){padding-bottom:clamp(70px,9vw,130px)}
