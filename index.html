@@ -3,8 +3,9 @@
 <title>Conquistá Bahía: el mapa en vivo</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="183 barrios de Bahía Blanca se disputan la ciudad esquina por esquina. Mirá cómo va el mapa en 3D, el evento de hoy y lo recaudado para el barrio ganador.">
-<meta name="theme-color" content="#10283F"><meta property="og:title" content="¿De quién es Bahía?"><meta property="og:description" content="183 barrios, una sola ciudad. Mirá quién va ganando."><meta property="og:image" content="https://conquistabahia.vercel.app/portada.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="icono.svg" type="image/svg+xml"><link rel="preload" href="letras/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="theme-color" content="#10283F"><meta property="og:title" content="¿De quién es Bahía?"><meta property="og:description" content="183 barrios, una sola ciudad. Mirá quién va ganando."><meta property="og:image" content="https://conquistabahia.qd.je/portada.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icono.svg" type="image/svg+xml"><link rel="canonical" href="https://conquistabahia.qd.je/"><meta property="og:url" content="https://conquistabahia.qd.je/">
+<link rel="preload" href="letras/bricolage.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="estilo.css"></head><body>
 <a class="salta" href="#hoy">Ir al contenido</a>
 <div id="escena" aria-hidden="true"><canvas id="mapa"></canvas><div id="marcas"></div></div>
@@ -28,6 +29,7 @@
 </div></main>
 <footer><div class="w"><div><strong>Conquistá Bahía</strong><p>Barrios: Municipio de Bahía Blanca, <a href="https://datos.bahia.gob.ar">Datos Abiertos</a> (CC BY 4.0). Manzanas y calles: © colaboradores de <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> (ODbL).</p></div><div><strong>Tu local en el mapa</strong><p>Un cartel en una manzana o la bandera del avión. <a data-cuenta>Escribinos por TikTok</a>.</p></div><p><a href="legal.html">Términos y privacidad</a></p></div></footer>
 <div id="modo" hidden><div class="arr"><button id="salir" class="b papel">Volver</button><input id="buscam" list="lb" autocomplete="off" placeholder="Buscar un barrio" aria-label="Buscar un barrio en el mapa"></div><div class="zoom"><button id="mas" aria-label="Acercar">+</button><button id="menos" aria-label="Alejar">−</button><button id="todo" aria-label="Ver toda la ciudad"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5"/></svg></button></div><div id="info" aria-live="polite"></div></div>
+<div id="previa" hidden></div>
 <div id="demo" hidden>Vista previa con datos inventados</div>
 <a id="flota" class="b sol" data-votar>Votá en TikTok</a>
 <noscript><p class="nos">Para ver el mapa hace falta activar JavaScript.</p></noscript>
