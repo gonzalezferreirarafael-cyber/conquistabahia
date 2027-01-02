@@ -110,6 +110,8 @@ def preparar(ahora=None):
         L,g,e=leer(f"https://www.tiktok.com/@{c['cuenta']}/video/{v['id']}",G);G+=g
         try:G+=segunda(v['id'],L)
         except Exception:pass
+        if len(L)+sum(x.get('replies') or 0 for x in L.values())<v['n']-2 and G<TOPE_USD/2:  # TikTok no siempre muestra todo a la primera
+            time.sleep(15);L2,g,_=leer(f"https://www.tiktok.com/@{c['cuenta']}/video/{v['id']}",G);G+=g;L={**L2,**L}
         if e and len(L)<v['n']*.5:err.append(f"video {v['id']}: {e}")
         vi=len(L)+sum(x.get('replies') or 0 for x in L.values())
         if vi<v['n']*.85-3:falta+=v['n']-vi
