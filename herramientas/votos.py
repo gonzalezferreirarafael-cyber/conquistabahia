@@ -1,7 +1,7 @@
 # Conquistá Bahía: lee los comentarios de TikTok y los convierte en votos. Usa sql(q) y run_composio_tool, que ya existen en el workbench.
 # preparar() -> lee y guarda los días pendientes, y muestra lo dudoso. resolver({n: 'Barrio' o None}) -> decide lo dudoso. cerrar() -> cuenta y arma los datos del video.
 import json,time,re,io,contextlib,unicodedata,subprocess,secrets,datetime as dt,difflib,os
-TZ=dt.timezone(dt.timedelta(hours=-3));TOPE_USD=0.25;BASE='https://conquistabahia.qd.je/herramientas/'
+TZ=dt.timezone(dt.timedelta(hours=-3));TOPE_USD=0.25;CORTES={dt.date(2027,1,1):1798885200};BASE='https://conquistabahia.qd.je/herramientas/'
 def _q(x):
     r=sql(x)
     if isinstance(r,(str,dict)) and r:raise RuntimeError('SQL: '+str(r)[:400])
@@ -13,6 +13,8 @@ def norm(s):
 GENERICOS={norm(x) for x in['Bahía Blanca','Esperanza','Mara','Hospital','Obrero','Prensa','Colorado','Latino','Centenario','Polo','El Polo','Progreso','Cooperación','Avellaneda','Colón','Del Sol','Universitario','El Nacional','Misiones','Palermo','Sevilla','Patagonia','Matadero','Ferrocarril','Austral','Vista al Mar','Luján','Maldonado','Taxistas','Vialidad','Autódromo','Mi Casita','Adornado']}
 RELLENO=set('barrio el la los las yo mi soy de del para por voto votos vota va vamos aguante arriba dale todo todos con y un una punto puntos esquina esquinas manzana manzanas sumo suma otro mas siempre presente grande capo banco viva al a en es nuestro hoy che gente loco ganar gana ganamos fuerza'.split())
 NIEGA=set('no nunca fuera abajo contra ni chau malo horrible feo muere basura'.split())
+# barrios que no están en el mapa con ese nombre: juegan con el que los contiene o el más cercano
+EXTRA={'Boulevard':'Ingeniero White','Bulevar':'Ingeniero White','Los Chañares':'Bordeu','Cooperación 2':'Avellaneda, Duprat y Cooperación','Cooperación II':'Avellaneda, Duprat y Cooperación','Barrio Evita':'Villa Moresino','Barrio Rivadavia':'Bulevar Rivadavia','Altos de la Falda':'La Falda','Nacional':'El Nacional','Colonias':'Las Colonias','Espora':'Barrio Espora'}
 def armar(barrios,alias):
     n={}
     for b in barrios:n[norm(b)]=b
@@ -74,6 +76,22 @@ def leer(u,gastado):
         if gastado+g>TOPE_USD:return L,g,'tope de gasto diario'
         cur=n
     return L,g,'demasiadas páginas'
+def segunda(vid,L):
+    """otro lector, para sumar los comentarios que el primero no trajo. Si falla, sigue con lo que hay"""
+    g=0
+    for slug in('TIK_HUB_TIKTOK_APP_V3_FETCH_VIDEO_COMMENTS','TIK_HUB_TIKTOK_WEB_FETCH_POST_COMMENT'):
+        cur=0
+        for _ in range(40):
+            with contextlib.redirect_stdout(io.StringIO()):r,e=run_composio_tool(slug,{'aweme_id':vid,'count':50 if 'APP' in slug else 20,'cursor':cur})
+            if e:break
+            g+=.001;d=r.get('data') or{}
+            while isinstance(d,dict) and 'comments' not in d and isinstance(d.get('data'),dict):d=d['data']
+            for c in d.get('comments') or[]:
+                u=c.get('user') or{};k=str(c.get('cid'))
+                if k not in L and u.get('uid'):L[k]=dict(id=k,text=(c.get('text') or'').replace('[Sticker]','').strip(),createdUtc=c['create_time'],author=u.get('unique_id') or'',authorUserId=str(u['uid']),likes=c.get('digg_count') or 0,replies=c.get('reply_comment_total') or 0)
+            if not d.get('has_more') or d.get('cursor') in(None,cur):break
+            cur=d['cursor']
+    return g
 E_={}
 def preparar(ahora=None):
     c=_q('select * from public.config where id=1')[0];ah=ahora or dt.datetime.now(TZ);hh,mm=map(int,c['cierre'].split(':'));hoy=ah.date()
@@ -83,14 +101,16 @@ def preparar(ahora=None):
     hechas={r['fecha']:r['completa'] for r in _q(f"select fecha::text,completa from public.lecturas where fecha>='{ini}'")}
     dias=[d for d in(hoy-dt.timedelta(days=k) for k in(2,1,0)) if d>=ini and not hechas.get(d.isoformat())]
     if not dias:print('NADA: los votos de',hoy,'ya están leídos');return False
-    M=json.loads(__import__('requests').get('https://conquistabahia.qd.je/mapa3d.json',timeout=60).content);N=armar([b['n'] for b in M['barrios']],M['alias']);E_.update(N=N,dias=dias,cuenta=c['cuenta'],barrios={b['n'] for b in M['barrios']},M=M,config=c)
-    cierre=lambda d:dt.datetime(d.year,d.month,d.day,hh,mm,tzinfo=TZ).timestamp()
-    fin=cierre(hoy);desde=lambda d:dt.datetime(d.year,d.month,d.day,tzinfo=TZ).timestamp() if d==dt.date(2027,1,4) else cierre(d-dt.timedelta(days=1))
+    M=json.loads(__import__('requests').get('https://conquistabahia.qd.je/mapa3d.json',timeout=60).content);N=armar([b['n'] for b in M['barrios']],{**M['alias'],**EXTRA});E_.update(N=N,dias=dias,cuenta=c['cuenta'],barrios={b['n'] for b in M['barrios']},M=M,config=c)
+    cierre=lambda d:CORTES.get(d) or dt.datetime(d.year,d.month,d.day,hh,mm,tzinfo=TZ).timestamp()
+    fin=cierre(hoy);desde=lambda d:cierre(d-dt.timedelta(days=1))
     V=videos(c['cuenta'],fin);G=0;err=[];todo=[];falta=0
     for v in V:
         if not v['n']:continue
         L,g,e=leer(f"https://www.tiktok.com/@{c['cuenta']}/video/{v['id']}",G);G+=g
-        if e:err.append(f"video {v['id']}: {e}")
+        try:G+=segunda(v['id'],L)
+        except Exception:pass
+        if e and len(L)<v['n']*.5:err.append(f"video {v['id']}: {e}")
         vi=len(L)+sum(x.get('replies') or 0 for x in L.values())
         if vi<v['n']*.85-3:falta+=v['n']-vi
         todo+=[{**x,'videoId':v['id']} for x in L.values()]
